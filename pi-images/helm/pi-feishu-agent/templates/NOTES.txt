@@ -1,0 +1,41 @@
+镜像需要先按 pi-images/Dockerfile 重新构建并推到集群能拉到的仓库，再安装本图表。启动脚本会读 /etc/pi-secrets 里的两份 json。
+
+1. 安装
+
+  helm upgrade --install pi-feishu pi-images/helm/pi-feishu-agent \
+    --namespace <namespace> --create-namespace \
+    --set image.repository=<仓库>/pi-feishu-agent \
+    --set image.tag=<标签>
+
+  当前 release 的镜像是 {{ .Values.image.repository }}:{{ .Values.image.tag }}。
+
+2. Secret
+
+  名字：{{ include "pi-feishu.secretName" . }}
+  键：models.json、config.json
+  内容来自 values 的 models 和 feishuConfig。已有 Secret 时设置 existingSecret，图表不再创建。
+
+3. 卷
+
+  /root/.pi  -> {{ if .Values.persistence.enabled }}{{ include "pi-feishu.dataClaim" . }}{{ else }}emptyDir{{ end }}
+  /workspace -> {{ if .Values.workspace.persistence.enabled }}{{ include "pi-feishu.workspaceClaim" . }}{{ else }}emptyDir{{ end }}
+
+  配对白名单和轮换后的配对码在 /root/.pi。改 Secret 后 Pod 会重建，凭证会更新，已配对会话不会被清掉。
+
+4. 配对
+
+  kubectl -n <namespace> logs deploy/{{ include "pi-feishu.fullname" . }}
+  日志里的 pairing code 发到飞书：/pair <配对码>
+  初始码是 values 里的 feishuConfig.pairing_code。配对成功后以日志中的新码为准。
+
+5. 集群权限和容器内命令
+
+  ServiceAccount：{{ include "pi-feishu.serviceAccountName" . }}
+  ClusterRoleBinding：{{ include "pi-feishu.clusterAdminBinding" . }}
+  绑定内置 cluster-admin，对全部命名空间的全部资源有权限。
+  执行 helm upgrade 的账号需要有创建 ClusterRoleBinding 的权限。
+  启动后容器里可直接使用 kubectl、helm。kubeconfig 写在 /root/.kube/config，令牌用 ServiceAccount 的 token 文件。
+
+  进程是 root，根文件系统可写。临时装包：
+    apt-get update && apt-get install -y <包名>
+  装上去的包在 Pod 重建后消失。命名空间若启用 restricted Pod Security，root 容器会被拒绝。

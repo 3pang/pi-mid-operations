@@ -1,0 +1,32 @@
+{
+  "providers": {
+    "private-10-10-1-168": {
+      "baseUrl": "",
+      "api": "openai-completions",
+      "apiKey": "xxxx",
+      "authHeader": true,
+      "models": [
+        {
+          "id": "",
+          "name": "",
+          "input": ["text"],
+          "contextWindow": 0,
+          "maxTokens": 0
+        }
+      ]
+    },
+    "private-10-10-82-217": {
+      "baseUrl": "",
+      "api": "openai-completions",
+      "models": [
+        {
+          "id": "",
+          "name": "",
+          "input": ["text"],
+          "contextWindow": 0,
+          "maxTokens": 0
+        }
+      ]
+    }
+  }
+}

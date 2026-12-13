@@ -1,0 +1,101 @@
+# 单副本。飞书 WebSocket 和 /root/.pi 的 RWO 卷都不能多副本同时写。
+replicaCount: 1
+
+image:
+  repository: 10.10.112.39:30080/library/pi-feishu-agent
+  tag: 1.0.0
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# 非敏感运行参数。模型密钥和飞书凭证在下面的 models / feishuConfig，渲染进 Secret。
+env:
+  FEISHU_DOMAIN: feishu
+  FEISHU_PI_CWD: /workspace
+  FEISHU_PI_PROVIDER: private-10-10-1-168
+  FEISHU_PI_MODEL: qwen4-35b
+
+extraEnv: []
+
+# 专用账号，并绑定内置 cluster-admin：全部命名空间、全部资源。
+# 安装这个图表的人自己也要有创建 ClusterRoleBinding 的权限。
+serviceAccount:
+  create: true
+  name: ""
+
+rbac:
+  clusterAdmin: true
+
+# 已有 Secret 时填写名字，图表不再创建。Secret 里必须有 models.json、config.json 两个键。
+existingSecret: ""
+
+# 渲染为 Secret 的 models.json。apiKey 留在这里，不要写成环境变量。
+models:
+  providers:
+    private-10-10-1-168:
+      baseUrl: 
+      api: openai-completions
+      apiKey: 
+      authHeader: true
+      models:
+        - id: qwen4-35b
+          name: Qwen4-35b
+          input:
+            - text
+          contextWindow: 230000
+          maxTokens: 16384
+    private-10-10-82-217:
+      baseUrl: 
+      api: openai-completions
+      models:
+        - id: 
+          name: 
+          input:
+            - text
+          contextWindow: 262144
+          maxTokens: 16384
+
+# 渲染为 Secret 的 config.json。配对成功后的白名单和轮换配对码写在 PVC，升级 Secret 不会清掉。
+feishuConfig:
+  app_id: 
+  app_secret: 
+  encrypt_key: ""
+  verification_token: ""
+  reply_max_chars: 12000
+  allow_all: false
+  allowed_chat_ids: []
+  allowed_open_ids: []
+  pairing_code: 
+  mode: fast
+
+# /root/.pi ：飞书配对状态、Pi 会话、从 Secret 落盘的两份 json
+persistence:
+  enabled: true
+  existingClaim: ""
+  storageClass: ""
+  accessMode: 
+  size: 1Gi
+
+# Pi 的工作目录，对应 FEISHU_PI_CWD
+workspace:
+  persistence:
+    enabled: true
+    existingClaim: ""
+    storageClass: ""
+    accessMode: 
+    size: 1Gi
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 1Gi
+    ephemeral-storage: 2Gi
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

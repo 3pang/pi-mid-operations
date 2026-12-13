@@ -1,0 +1,12 @@
+{
+  "app_id": "",
+  "app_secret": "",
+  "encrypt_key": "",
+  "verification_token": "",
+  "reply_max_chars": 12000,
+  "allow_all": false,
+  "allowed_chat_ids": [],
+  "allowed_open_ids": [],
+  "pairing_code": "",
+  "mode": "fast"
+}
