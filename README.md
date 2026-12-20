@@ -1,6 +1,6 @@
 # PI 飞书 Agent
 
-把 PI 编程代理（`@earendil-works/pi-coding-agent`）接到飞书长连接上。仓库里是容器镜像和 Helm 图表：镜像里跑 `pi-feishu-agent`，图表把模型配置和飞书凭证放进 Secret，配对状态和工作目录放在持久卷上。
+把 PI 编程代理（`@earendil-works/pi-coding-agent`）接到飞书长连接上。仓库按职责分成三块：`images/` 做容器镜像，`helm/` 做 Kubernetes 安装，`docs/` 放本机文档。镜像里跑 `pi-feishu-agent`，图表把模型配置和飞书凭证放进 Secret，配对状态和工作目录放在持久卷上。
 
 镜像内版本：Node 22.19.0、`@earendil-works/pi-coding-agent@1.10.0`、`pi-feishu-agent@0.2.1`、kubectl 1.37.3、Helm 4.3.3。图表版本 0.2.0。
 
@@ -8,19 +8,20 @@
 
 | 路径 | 作用 |
 |---|---|
-| `pi-images/Dockerfile` | 镜像。构建上下文必须是 `pi-images/`，Node 和 ripgrep 压缩包已在该目录 |
-| `pi-images/entrypoint.sh` | 启动时合并配置、在集群内写 kubeconfig，再以前台方式运行飞书桥 |
-| `pi-images/seed/` | 没有挂载 Secret 时的回退配置。Kubernetes 安装不使用这里的密钥 |
-| `pi-images/helm/pi-feishu-agent/` | Helm 图表 |
-
-`docs/` 被 git 忽略，只留在本机。
+| `images/` | 镜像物料。构建上下文必须是这个目录，Node 和 ripgrep 压缩包在这里 |
+| `images/README.md` | 镜像制作说明，含 Dockerfile 逐步解释 |
+| `images/Dockerfile` | 镜像定义 |
+| `images/entrypoint.sh` | 启动时合并配置、在集群内写 kubeconfig，再以前台方式运行飞书桥 |
+| `images/seed/` | 没有挂载 Secret 时的回退配置。Kubernetes 安装不使用这里的密钥 |
+| `helm/` | Helm 图表。`Chart.yaml`、`values.yaml`、`templates/` 直接放在这一层 |
+| `docs/` | 本机文档，被 git 忽略 |
 
 ## 构建镜像
 
 在能访问 Debian 基础镜像和 npm 的机器上：
 
 ```bash
-cd pi-images
+cd images
 docker build -t <仓库>/pi-feishu-agent:1.0.0 .
 docker push <仓库>/pi-feishu-agent:1.0.0
 ```
@@ -33,7 +34,7 @@ docker build --build-arg BASE_IMAGE=<仓库>/library/debian:bookworm -t <仓库>
 
 ## 配置
 
-模型密钥和飞书凭证写在 `pi-images/helm/pi-feishu-agent/values.yaml` 的 `models`、`feishuConfig` 里，安装时渲染成 Secret 的 `models.json`、`config.json`，挂到容器的 `/etc/pi-secrets`。不要把填好的密钥提交进仓库。
+模型密钥和飞书凭证写在 `helm/values.yaml` 的 `models`、`feishuConfig` 里，安装时渲染成 Secret 的 `models.json`、`config.json`，挂到容器的 `/etc/pi-secrets`。不要把填好的密钥提交进仓库。
 
 需要填写的项：
 
@@ -52,7 +53,7 @@ docker build --build-arg BASE_IMAGE=<仓库>/library/debian:bookworm -t <仓库>
 执行安装的账号要能创建 `ClusterRoleBinding`。图表默认把专用 ServiceAccount 绑到内置 `cluster-admin`。只要一个副本：飞书长连接和 `/root/.pi` 不能被多个 Pod 同时写。
 
 ```bash
-helm upgrade --install pi-feishu pi-images/helm/pi-feishu-agent \
+helm upgrade --install pi-feishu helm \
   --namespace <namespace> --create-namespace \
   -f <本地填写过的 values 文件>
 ```
@@ -67,7 +68,7 @@ kubectl -n <namespace> logs deploy/pi-feishu
 
 ## 不用 Kubernetes 时
 
-不挂 `/etc/pi-secrets` 时，启动脚本回退到镜像里的 `pi-images/seed/`。种子文件里不要放真实密钥。模型密钥可以用环境变量 `PI_LLM_API_KEY`，飞书可以用 `FEISHU_APP_ID`、`FEISHU_APP_SECRET`。
+不挂 `/etc/pi-secrets` 时，启动脚本回退到镜像里的 `images/seed/`。种子文件里不要放真实密钥。模型密钥可以用环境变量 `PI_LLM_API_KEY`，飞书可以用 `FEISHU_APP_ID`、`FEISHU_APP_SECRET`。
 
 ```bash
 docker run -d --name pi-feishu --restart unless-stopped \

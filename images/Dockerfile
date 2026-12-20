@@ -22,7 +22,7 @@
 #   -e FEISHU_PI_PROVIDER=private-10-10-82-217 \
 #   -e FEISHU_PI_MODEL=qwen3.8-flash-next-nvfp4-nvfp4
 #
-# Kubernetes 用同目录 helm/pi-feishu-agent。Secret 挂到 /etc/pi-secrets，
+# Kubernetes 用仓库根目录的 helm/。Secret 挂到 /etc/pi-secrets，
 # 内含 models.json 与 config.json。配对结果仍写在 /root/.pi 的 PVC 上。
 
 ARG BASE_IMAGE=docker.m.daocloud.io/library/debian:bookworm

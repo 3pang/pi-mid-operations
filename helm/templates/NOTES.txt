@@ -1,8 +1,8 @@
-镜像需要先按 pi-images/Dockerfile 重新构建并推到集群能拉到的仓库，再安装本图表。启动脚本会读 /etc/pi-secrets 里的两份 json。
+镜像需要先按 images/Dockerfile 重新构建并推到集群能拉到的仓库，再安装本图表。启动脚本会读 /etc/pi-secrets 里的两份 json。
 
 1. 安装
 
-  helm upgrade --install pi-feishu pi-images/helm/pi-feishu-agent \
+  helm upgrade --install pi-feishu helm \
     --namespace <namespace> --create-namespace \
     --set image.repository=<仓库>/pi-feishu-agent \
     --set image.tag=<标签>
